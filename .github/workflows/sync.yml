@@ -18,16 +18,22 @@ jobs:
     permissions:
       packages: write
       contents: write
+      actions: write
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Install skopeo
         run: sudo apt-get install -y skopeo
 
       - name: Install manifest-tool
+        env:
+          MANIFEST_TOOL_VERSION: 2.2.3
         run: |
-          curl -sL https://github.com/estesp/manifest-tool/releases/latest/download/binaries-manifest-tool-2.2.1.tar.gz | tar xz manifest-tool-linux-amd64
+          curl -fsSL https://github.com/estesp/manifest-tool/releases/download/v${MANIFEST_TOOL_VERSION}/binaries-manifest-tool-${MANIFEST_TOOL_VERSION}.tar.gz | tar xz manifest-tool-linux-amd64
           sudo mv manifest-tool-linux-amd64 /usr/local/bin/manifest-tool
 
       - name: Log in to registry
@@ -37,3 +43,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./sync.sh
+
+      # Scheduled workflows get disabled after 60 days without repo activity
+      - name: Keep workflow alive
+        if: github.event_name == 'schedule'
+        uses: gautamkrishnar/keepalive-workflow@v2
