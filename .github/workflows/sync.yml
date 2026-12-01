@@ -44,7 +44,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./sync.sh
 
-      # Scheduled workflows get disabled after 60 days without repo activity
+      # Scheduled workflows get disabled after 60 days without repo activity;
+      # re-enabling through the API resets that timer
       - name: Keep workflow alive
         if: github.event_name == 'schedule'
-        uses: gautamkrishnar/keepalive-workflow@v2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable"
